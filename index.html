@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>N.A.B.J. | Secure Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com" />
+    <style>
+        #map { height: 300px; width: 100%; border: 2px solid #1a202c; background: #0b0f19; }
+        .hidden-screen { display: none !important; }
+        .status-msg { font-weight: 900; letter-spacing: 0.2em; text-transform: uppercase; margin-top: 15px; display: none; }
+        input { border-radius: 0; -webkit-appearance: none; }
+    </style>
+</head>
+<body class="bg-[#0b0f19] text-gray-200 font-mono select-none overflow-x-hidden">
+
+    <!-- 1. LOGIN SCREEN -->
+    <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-black">
+        <div class="bg-[#111827] p-8 border-t-4 border-red-700 w-full max-w-sm shadow-2xl relative">
+            <div class="text-center mb-6">
+                <h1 class="text-2xl font-black text-white tracking-tighter uppercase">N.A.B.J.</h1>
+                <p class="text-[10px] text-red-600 font-bold uppercase tracking-widest">Identity Vault</p>
+            </div>
+            
+            <div id="auth-form" class="space-y-4">
+                <input type="text" id="idInput" placeholder="AGENT_ID" class="w-full bg-gray-900 border border-gray-700 p-4 text-sm focus:border-red-600 outline-none text-white uppercase">
+                
+                <div class="relative">
+                    <input type="password" id="passInput" placeholder="PASSCODE" class="w-full bg-gray-900 border border-gray-700 p-4 text-sm focus:border-red-600 outline-none text-white">
+                    <!-- SHOW PASSWORD BUTTON -->
+                    <button type="button" onclick="togglePassword()" class="absolute right-4 top-4 text-[10px] font-bold text-gray-500 uppercase hover:text-white transition">Show</button>
+                </div>
+
+                <button onclick="enterPortal()" class="w-full bg-red-700 hover:bg-red-800 text-white font-bold py-4 transition uppercase tracking-widest text-xs active:scale-95">Authorize Access</button>
+            </div>
+
+            <!-- STATUS INDICATOR (GREEN/RED) -->
+            <div id="status-display" class="status-msg text-center text-sm py-4"></div>
+            
+            <div class="text-center mt-6">
+                <button onclick="window.location.href='mailto:chikunijealous@gmail.com'" class="text-[9px] text-gray-500 hover:text-red-500 uppercase font-bold underline">Reset via chikunijealous@gmail.com</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. MAIN DASHBOARD -->
+    <div id="main-dashboard" class="hidden-screen min-h-screen flex flex-col">
+        <header class="bg-[#111827] border-b border-gray-800 p-4 flex justify-between items-center">
+            <div class="flex items-center space-x-4">
+                <div class="w-12 h-12 border-2 border-red-700 rounded-full bg-gray-800 flex items-center justify-center text-xs font-bold uppercase" id="agent-initials">NA</div>
+                <div class="border-l-2 border-red-700 pl-3">
+                    <span class="block text-white font-black text-xs tracking-widest uppercase" id="display-name">AGENT NAME</span>
+                    <span class="block text-[9px] font-bold uppercase" id="display-dept">DEPARTMENT</span>
+                </div>
+            </div>
+            <button onclick="location.reload()" class="bg-red-900/20 text-red-500 border border-red-900 px-4 py-1 text-[10px] font-bold uppercase hover:bg-red-700 hover:text-white transition">Log Out</button>
+        </header>
+
+        <main class="flex-1 p-4 grid grid-cols-12 gap-4">
+            <div class="col-span-12 lg:col-span-4 bg-[#111827] border border-gray-800 p-4">
+                <h2 class="text-[10px] font-black text-red-600 mb-4 uppercase tracking-widest" id="data-title">DATA MODULE</h2>
+                <div id="dept-data-content" class="text-[11px] space-y-4 text-gray-400"></div>
+            </div>
+            <div class="col-span-12 lg:col-span-8">
+                <div id="map" class="shadow-2xl mb-4"></div>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://unpkg.com"></script>
+    <script>
+        const agents = {
+            "AGENT_PHIRI": { name: "Nasohella Phiri", dept: "Field Operations", pass: "NABJ_2024_NP", color: "#dc2626", title: "FIELD INTEL", content: "• Target: Vesper-9 (Berlin)<br>• Status: Active Tracking<br>• Assets: Drone Alpha" },
+            "AGENT_CHIKUNI": { name: "Jealous Chikuni", dept: "Research Intelligence", pass: "NABJ_2024_JC", color: "#2563eb", title: "RESEARCH LOGS", content: "• Suspect: Wraith<br>• Evidence: Packet 92 Decrypted<br>• Loc: Tokyo Sub-grid" },
+            "LEGAL_CHIKUNI": { name: "Tanatswa Chikuni", dept: "Legal Affairs Dept", pass: "LAW_PROTECT", color: "#16a34a", title: "CASE FILINGS", content: "• Case: #2024-LC-99<br>• Status: Warrant Issued<br>• Hearing: Feb 20, 0900hrs" }
+        };
+
+        function togglePassword() {
+            const p = document.getElementById('passInput');
+            const btn = event.target;
+            if (p.type === "password") {
+                p.type = "text";
+                btn.innerText = "Hide";
+            } else {
+                p.type = "password";
+                btn.innerText = "Show";
+            }
+        }
+
+        function enterPortal() {
+            const idVal = document.getElementById('idInput').value.trim().toUpperCase();
+            const passVal = document.getElementById('passInput').value.trim();
+            const statusBox = document.getElementById('status-display');
+            const agent = agents[idVal];
+
+            statusBox.style.display = "block";
+
+            if (agent && agent.pass === passVal) {
+                // SUCCESS
+                statusBox.innerText = "ACCESS GRANTED";
+                statusBox.style.color = "#22c55e"; // GREEN
+                
+                document.getElementById('auth-form').style.display = "none";
+                document.getElementById('display-name').innerText = agent.name;
+                document.getElementById('display-dept').innerText = agent.dept;
+                document.getElementById('display-dept').style.color = agent.color;
+                document.getElementById('data-title').innerText = agent.title;
+                document.getElementById('data-title').style.color = agent.color;
+                document.getElementById('dept-data-content').innerHTML = agent.content;
+                document.getElementById('agent-initials').innerText = agent.name.charAt(0) + agent.name.split(' ')[1].charAt(0);
+
+                setTimeout(() => {
+                    document.getElementById('login-screen').classList.add('hidden-screen');
+                    document.getElementById('main-dashboard').classList.remove('hidden-screen');
+                    initMap();
+                }, 1500);
+
+            } else {
+                // FAILURE
+                statusBox.innerText = "ACCESS DENIED";
+                statusBox.style.color = "#dc2626"; // RED
+                
+                setTimeout(() => {
+                    statusBox.style.display = "none";
+                }, 2000);
+            }
+        }
+
+        function initMap() {
+            setTimeout(() => {
+                var map = L.map('map', { zoomControl: false }).setView([20, 0], 2);
+                L.tileLayer('https://{s}://{z}/{x}/{y}{r}.png').addTo(map);
+                L.circleMarker([38.89, -77.03], { color: '#dc2626', radius: 10 }).addTo(map);
+                map.invalidateSize();
+            }, 300);
+        }
+    </script>
+</body>
+</html>
